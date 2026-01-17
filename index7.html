@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Froggy Jump</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #1a1a2e;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow: hidden;
+        }
+
+        .game-wrapper {
+            position: relative;
+        }
+
+        #gameCanvas {
+            border-radius: 16px;
+            background: #f8f9fa;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .score-display {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .score-display.high {
+            color: #f59e0b;
+        }
+
+        .frog-name-display {
+            background: rgba(34, 197, 94, 0.95);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            position: absolute;
+            top: 52px;
+            left: 16px;
+            z-index: 5;
+        }
+
+        .screen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            z-index: 10;
+            padding: 24px;
+        }
+
+        .screen-overlay.transparent {
+            background: transparent;
+            pointer-events: none;
+        }
+
+        .screen-overlay.transparent > * {
+            pointer-events: auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .title {
+            font-size: 32px;
+            font-weight: 700;
+            color: #22c55e;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 10px rgba(255,255,255,0.8);
+        }
+
+        .subtitle {
+            color: #6b7280;
+            margin-bottom: 24px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .frog-icon {
+            font-size: 64px;
+            margin-bottom: 24px;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .btn {
+            background: #22c55e;
+            color: white;
+            border: none;
+            padding: 14px 48px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            box-shadow: 0 4px 15px rgba(34, 197, 94, 0.3);
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #16a34a;
+            transform: translateY(-2px);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.95);
+            color: #6b7280;
+            padding: 10px 24px;
+            font-size: 14px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .btn-secondary:hover {
+            background: #ffffff;
+            color: #374151;
+        }
+
+        .btn-play {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            padding: 0;
+            margin: 0;
+            font-size: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 30px rgba(34, 197, 94, 0.5);
+            position: relative;
+        }
+
+        .btn-play::before {
+            content: "";
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 12px 0 12px 20px;
+            border-color: transparent transparent transparent white;
+            margin-left: 4px;
+        }
+
+        .btn-play:hover {
+            box-shadow: 0 8px 40px rgba(34, 197, 94, 0.6);
+            transform: scale(1.05);
+        }
+
+        .btn-play:active {
+            transform: scale(0.98);
+        }
+
+        .instructions {
+            color: #6b7280;
+            margin-top: 20px;
+            text-align: center;
+            font-size: 13px;
+            line-height: 2;
+            background: rgba(255,255,255,0.9);
+            padding: 10px 20px;
+            border-radius: 12px;
+        }
+
+        .key {
+            display: inline-block;
+            background: #f3f4f6;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-weight: 500;
+            color: #6b7280;
+            margin: 0 4px;
+        }
+
+        .final-score {
+            font-size: 64px;
+            font-weight: 700;
+            color: #22c55e;
+            margin: 8px 0;
+            text-shadow: 0 2px 10px rgba(255,255,255,0.8);
+        }
+
+        .final-label {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .new-record {
+            color: #f59e0b;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 24px;
+            background: rgba(255,255,255,0.9);
+            padding: 8px 16px;
+            border-radius: 20px;
+        }
+
+        .input-group {
+            width: 100%;
+            max-width: 280px;
+            margin-bottom: 24px;
+        }
+
+        .input-label {
+            display: block;
+            color: #374151;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            text-align: left;
+        }
+
+        .name-input {
+            width: 100%;
+            padding: 14px 18px;
+            font-size: 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .name-input:focus {
+            border-color: #22c55e;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+        }
+
+        .name-input::placeholder {
+            color: #9ca3af;
+            font-weight: 400;
+        }
+
+        .char-count {
+            text-align: right;
+            font-size: 12px;
+            color: #9ca3af;
+            margin-top: 6px;
+        }
+
+        .menu-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 32px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .frog-name-large {
+            font-size: 24px;
+            font-weight: 700;
+            color: #22c55e;
+            margin-bottom: 4px;
+        }
+
+        .tap-hint {
+            color: #9ca3af;
+            font-size: 13px;
+            margin-top: 16px;
+        }
+
+        .mobile-controls {
+            position: absolute;
+            bottom: 24px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: auto;
+            z-index: 5;
+        }
+
+        .control-btn {
+            width: 72px;
+            height: 72px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid #e5e7eb;
+            border-radius: 50%;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .control-btn:active {
+            background: #22c55e;
+            border-color: #22c55e;
+            transform: scale(0.95);
+        }
+
+        @media (min-width: 769px) {
+            .mobile-controls {
+                display: none;
+            }
+        }
+
+        .stats-row {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+
+        .stat-value.gold {
+            color: #f59e0b;
+        }
+
+        .gameover-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 32px 48px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <canvas id="gameCanvas" width="380" height="600"></canvas>
+        
+        <div class="ui-overlay hidden" id="gameUI">
+            <div class="score-display">🐸 <span id="score">0</span></div>
+            <div class="score-display high">👑 <span id="highScore">0</span></div>
+        </div>
+        <div class="frog-name-display hidden" id="frogNameDisplay">🐸 <span id="frogNameLabel"></span></div>
+
+        <div class="mobile-controls hidden" id="mobileControls">
+            <button class="control-btn" id="leftBtn">←</button>
+            <button class="control-btn" id="rightBtn">→</button>
+        </div>
+
+        <!-- Welcome Screen -->
+        <div class="screen-overlay" id="welcomeScreen">
+            <div class="frog-icon">🐸</div>
+            <h1 class="title">Froggy Jump</h1>
+            <p class="subtitle">Дай имя своей лягушке!</p>
+            
+            <div class="input-group">
+                <label class="input-label" for="frogNameInput">Имя лягушки</label>
+                <input 
+                    type="text" 
+                    id="frogNameInput" 
+                    class="name-input" 
+                    placeholder="Например: Квакша"
+                    maxlength="15"
+                    autocomplete="off"
+                >
+                <div class="char-count"><span id="charCount">0</span>/15</div>
+            </div>
+            
+            <button class="btn" id="saveNameBtn" disabled>Продолжить</button>
+        </div>
+
+        <!-- Start Screen -->
+        <div class="screen-overlay transparent hidden" id="startScreen">
+            <div class="menu-card">
+                <div class="frog-name-large" id="displayName">🐸 Квакша</div>
+                <p class="subtitle" style="margin-bottom: 16px;">готов к прыжкам!</p>
+                
+                <div class="stats-row">
+                    <div class="stat-item">
+                        <div class="stat-value gold" id="startHighScore">0</div>
+                        <div class="stat-label">рекорд</div>
+                    </div>
+                </div>
+                
+                <button class="btn btn-play" id="startBtn" aria-label="Начать игру"></button>
+                
+                <p class="tap-hint">Нажми чтобы начать</p>
+            </div>
+            
+            <div class="instructions">
+                <span class="key">←</span><span class="key">→</span> или <span class="key">A</span><span class="key">D</span>
+            </div>
+            
+            <button class="btn btn-secondary" id="changeNameBtn" style="margin-top: 12px;">Сменить имя</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div class="screen-overlay transparent hidden" id="gameOverScreen">
+            <div class="gameover-card">
+                <div class="frog-icon" style="margin-bottom: 8px;">😢</div>
+                <p class="final-label"><span id="gameOverName"></span></p>
+                <div class="final-score" id="finalScore">0</div>
+                <div class="new-record hidden" id="newRecord">🎉 Новый рекорд!</div>
+                <button class="btn" id="restartBtn">Ещё раз</button>
+                <button class="btn btn-secondary" id="menuBtn" style="margin-top: 12px;">В меню</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const colors = {
+            bg: '#f8f9fa',
+            frog: '#22c55e',
+            frogDark: '#16a34a',
+            frogLight: '#86efac',
+            platform: '#e5e7eb',
+            platformMoving: '#93c5fd',
+            platformBreaking: '#fcd34d',
+            platformSpring: '#f472b6',
+            platformCloud: '#ffffff',
+            enemy: '#6b7280',
+            powerup: '#fbbf24'
+        };
+
+        const GameMode = {
+            DEMO: 'demo',
+            PLAYING: 'playing',
+            PAUSED: 'paused'
+        };
+
+        let gameMode = GameMode.DEMO;
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('froggyHighScore')) || 0;
+        let frogName = localStorage.getItem('froggyName') || '';
+        
+        // Система камеры
+        let cameraY = 0;
+        let maxCameraY = 0; // Максимальная высота камеры (для проигрыша)
+
+        document.getElementById('highScore').textContent = highScore;
+        document.getElementById('startHighScore').textContent = highScore;
+
+        const frog = {
+            x: canvas.width / 2,
+            worldY: 0,
+            width: 40,
+            height: 40,
+            velocityX: 0,
+            velocityY: 0,
+            speed: 6,
+            jumpForce: -14,
+            gravity: 0.45,
+            direction: 1
+        };
+
+        let platforms = [];
+        let particles = [];
+        let enemies = [];
+        let powerUps = [];
+        let scorePopups = [];
+
+        const keys = { left: false, right: false };
+
+        const platformTypes = {
+            NORMAL: 'normal',
+            MOVING: 'moving',
+            BREAKING: 'breaking',
+            SPRING: 'spring',
+            CLOUD: 'cloud'
+        };
+
+        // === SCREENS ===
+        
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen-overlay').forEach(s => s.classList.add('hidden'));
+            if (screenId) {
+                document.getElementById(screenId).classList.remove('hidden');
+            }
+        }
+
+        function initScreens() {
+            if (frogName) {
+                document.getElementById('displayName').textContent = '🐸 ' + frogName;
+                document.getElementById('startHighScore').textContent = highScore;
+                showScreen('startScreen');
+                startDemo();
+            } else {
+                showScreen('welcomeScreen');
+            }
+        }
+
+        const nameInput = document.getElementById('frogNameInput');
+        const saveNameBtn = document.getElementById('saveNameBtn');
+        const charCount = document.getElementById('charCount');
+
+        nameInput.addEventListener('input', () => {
+            const value = nameInput.value.trim();
+            charCount.textContent = nameInput.value.length;
+            saveNameBtn.disabled = value.length === 0;
+        });
+
+        nameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && nameInput.value.trim().length > 0) {
+                saveName();
+            }
+        });
+
+        saveNameBtn.addEventListener('click', saveName);
+
+        function saveName() {
+            const name = nameInput.value.trim();
+            if (name.length > 0) {
+                frogName = name;
+                localStorage.setItem('froggyName', frogName);
+                document.getElementById('displayName').textContent = '🐸 ' + frogName;
+                document.getElementById('startHighScore').textContent = highScore;
+                showScreen('startScreen');
+                startDemo();
+            }
+        }
+
+        document.getElementById('changeNameBtn').addEventListener('click', () => {
+            nameInput.value = frogName;
+            charCount.textContent = frogName.length;
+            saveNameBtn.disabled = false;
+            showScreen('welcomeScreen');
+            nameInput.focus();
+        });
+
+        // === DEMO MODE ===
+        
+        function startDemo() {
+            gameMode = GameMode.DEMO;
+            resetGame();
+            document.getElementById('gameUI').classList.add('hidden');
+            document.getElementById('frogNameDisplay').classList.add('hidden');
+            document.getElementById('mobileControls').classList.add('hidden');
+        }
+
+        function getDemoInput() {
+            let targetX = canvas.width / 2;
+            let nearestPlatform = null;
+            let nearestDist = Infinity;
+
+            const frogScreenY = frog.worldY - cameraY;
+
+            platforms.forEach(p => {
+                const screenY = p.worldY - cameraY;
+                if (screenY < frogScreenY && screenY > frogScreenY - 200 && !p.broken) {
+                    const dist = frogScreenY - screenY;
+                    if (dist < nearestDist) {
+                        nearestDist = dist;
+                        nearestPlatform = p;
+                    }
+                }
+            });
+
+            if (nearestPlatform) {
+                targetX = nearestPlatform.x + nearestPlatform.width / 2;
+            }
+
+            targetX += Math.sin(Date.now() * 0.002) * 30;
+
+            return {
+                left: frog.x > targetX + 15,
+                right: frog.x < targetX - 15
+            };
+        }
+
+        // === GAME FUNCTIONS ===
+
+        function resetGame() {
+            score = 0;
+            cameraY = 0;
+            maxCameraY = 0;
+            
+            frog.x = canvas.width / 2;
+            frog.worldY = canvas.height - 150;
+            frog.velocityX = 0;
+            frog.velocityY = 0;
+            frog.direction = 1;
+            
+            particles = [];
+            enemies = [];
+            powerUps = [];
+            scorePopups = [];
+            
+            initPlatforms();
+        }
+
+        function initPlatforms() {
+            platforms = [];
+            for (let i = 0; i < 15; i++) {
+                const worldY = canvas.height - 50 - (i * 45);
+                createPlatform(
+                    Math.random() * (canvas.width - 70),
+                    worldY,
+                    i === 0 ? platformTypes.NORMAL : getRandomPlatformType()
+                );
+            }
+        }
+
+        function getRandomPlatformType() {
+            if (gameMode === GameMode.DEMO) {
+                const rand = Math.random();
+                if (rand < 0.7) return platformTypes.NORMAL;
+                if (rand < 0.9) return platformTypes.MOVING;
+                return platformTypes.SPRING;
+            }
+            
+            const rand = Math.random();
+            if (rand < 0.55) return platformTypes.NORMAL;
+            if (rand < 0.75) return platformTypes.MOVING;
+            if (rand < 0.88) return platformTypes.BREAKING;
+            if (rand < 0.96) return platformTypes.SPRING;
+            return platformTypes.CLOUD;
+        }
+
+        function createPlatform(x, worldY, type) {
+            platforms.push({
+                x: x,
+                worldY: worldY,
+                width: 70,
+                height: 14,
+                type: type,
+                moveDirection: Math.random() > 0.5 ? 1 : -1,
+                moveSpeed: 1.5 + Math.random() * 1.5,
+                broken: false,
+                breakTimer: 0,
+                springBounce: 0,
+                scored: false
+            });
+        }
+
+        function createParticles(x, y, color, count = 4) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    worldY: y + cameraY,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    radius: Math.random() * 4 + 2,
+                    color: color,
+                    life: 1
+                });
+            }
+        }
+
+        function createEnemy(worldY) {
+            if (gameMode !== GameMode.PLAYING) return;
+            if (Math.random() < 0.03 && score > 15) {
+                enemies.push({
+                    x: Math.random() * (canvas.width - 36),
+                    worldY: worldY,
+                    width: 36,
+                    height: 36,
+                    moveDirection: Math.random() > 0.5 ? 1 : -1,
+                    moveSpeed: 1.5 + Math.random() * 1.5
+                });
+            }
+        }
+
+        function createPowerUp(x, worldY) {
+            if (gameMode !== GameMode.PLAYING) return;
+            if (Math.random() < 0.02) {
+                powerUps.push({
+                    x: x,
+                    worldY: worldY - 25,
+                    width: 24,
+                    height: 24,
+                    bobOffset: Math.random() * Math.PI * 2
+                });
+            }
+        }
+        
+        function showScorePopup(x, worldY) {
+            scorePopups.push({
+                x: x,
+                worldY: worldY,
+                life: 1,
+                vy: -2
+            });
+        }
+
+        // === DRAWING ===
+
+        function drawFrog() {
+            const screenY = frog.worldY - cameraY;
+            
+            ctx.save();
+            ctx.translate(frog.x, screenY);
+            
+            const squish = frog.velocityY > 0 ? 1.08 : (frog.velocityY < -5 ? 0.92 : 1);
+            ctx.scale(frog.direction, squish);
+
+            ctx.fillStyle = colors.frog;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 18, 20, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = colors.frogLight;
+            ctx.beginPath();
+            ctx.ellipse(0, 4, 11, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(-8, -12, 8, 0, Math.PI * 2);
+            ctx.arc(8, -12, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            const px = frog.velocityX * 0.2;
+            ctx.fillStyle = '#1f2937';
+            ctx.beginPath();
+            ctx.arc(-8 + px, -11, 4, 0, Math.PI * 2);
+            ctx.arc(8 + px, -11, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(-9 + px, -13, 1.5, 0, Math.PI * 2);
+            ctx.arc(7 + px, -13, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fecaca';
+            ctx.globalAlpha = 0.5;
+            ctx.beginPath();
+            ctx.ellipse(-14, -4, 4, 2.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(14, -4, 4, 2.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+
+            ctx.fillStyle = colors.frogDark;
+            const legY = frog.velocityY < 0 ? 8 : 14;
+            ctx.beginPath();
+            ctx.ellipse(-12, legY, 8, 6, -0.3, 0, Math.PI * 2);
+            ctx.ellipse(12, legY, 8, 6, 0.3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawPlatform(p) {
+            if (p.broken && p.breakTimer > 1) return;
+            
+            const screenY = p.worldY - cameraY;
+            
+            if (screenY < -50 || screenY > canvas.height + 50) return;
+            
+            ctx.save();
+            
+            if (p.broken) {
+                ctx.globalAlpha = 1 - p.breakTimer;
+                ctx.translate(p.x + p.width/2, screenY);
+                ctx.rotate(p.breakTimer * 0.3);
+                ctx.translate(-p.x - p.width/2, -screenY);
+            }
+
+            let color;
+            switch (p.type) {
+                case platformTypes.NORMAL: color = colors.platform; break;
+                case platformTypes.MOVING: color = colors.platformMoving; break;
+                case platformTypes.BREAKING: color = colors.platformBreaking; break;
+                case platformTypes.SPRING: color = colors.platformSpring; break;
+                case platformTypes.CLOUD: color = colors.platformCloud; break;
+            }
+
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.roundRect(p.x, screenY, p.width, p.height, 7);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(0,0,0,0.05)';
+            ctx.beginPath();
+            ctx.roundRect(p.x, screenY + p.height - 4, p.width, 4, [0, 0, 7, 7]);
+            ctx.fill();
+
+            if (p.type === platformTypes.SPRING) {
+                const sh = 8 + p.springBounce;
+                ctx.fillStyle = '#ec4899';
+                ctx.beginPath();
+                ctx.roundRect(p.x + p.width/2 - 6, screenY - sh, 12, sh, [4, 4, 0, 0]);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function drawEnemy(e) {
+            const screenY = e.worldY - cameraY;
+            if (screenY < -50 || screenY > canvas.height + 50) return;
+            
+            ctx.save();
+            ctx.translate(e.x + e.width/2, screenY + e.height/2);
+            
+            ctx.fillStyle = colors.enemy;
+            ctx.beginPath();
+            ctx.arc(0, 0, 14, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(156, 163, 175, 0.6)';
+            const flap = Math.sin(Date.now() * 0.02) * 8;
+            ctx.beginPath();
+            ctx.ellipse(-14, -4 + flap, 10, 6, -0.4, 0, Math.PI * 2);
+            ctx.ellipse(14, -4 - flap, 10, 6, 0.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(-4, -2, 4, 0, Math.PI * 2);
+            ctx.arc(4, -2, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawPowerUp(pu) {
+            const screenY = pu.worldY - cameraY;
+            if (screenY < -50 || screenY > canvas.height + 50) return;
+            
+            pu.bobOffset += 0.08;
+            const bob = Math.sin(pu.bobOffset) * 3;
+            
+            ctx.save();
+            ctx.translate(pu.x + pu.width/2, screenY + pu.height/2 + bob);
+            
+            ctx.fillStyle = colors.powerup;
+            ctx.beginPath();
+            ctx.moveTo(0, -10);
+            ctx.lineTo(7, 6);
+            ctx.lineTo(-7, 6);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath();
+            ctx.moveTo(-3, 6);
+            ctx.lineTo(0, 12);
+            ctx.lineTo(3, 6);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                const screenY = p.worldY - cameraY;
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, screenY, p.radius * p.life, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        function drawScorePopups() {
+            scorePopups = scorePopups.filter(p => {
+                p.worldY += p.vy;
+                p.life -= 0.03;
+                
+                const screenY = p.worldY - cameraY;
+                
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = colors.frog;
+                ctx.font = 'bold 16px -apple-system, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('+1', p.x, screenY);
+                ctx.globalAlpha = 1;
+                
+                return p.life > 0;
+            });
+        }
+
+        function drawBackground() {
+            ctx.fillStyle = colors.bg;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = 'rgba(0,0,0,0.03)';
+            ctx.lineWidth = 1;
+            const gridSize = 40;
+            const offsetY = (cameraY * 0.5) % gridSize;
+            
+            for (let y = -gridSize + offsetY; y < canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+        }
+
+        // === UPDATE ===
+
+        function update() {
+            let input = keys;
+            if (gameMode === GameMode.DEMO) {
+                input = getDemoInput();
+            }
+
+            // Движение лягушки
+            if (input.left) {
+                frog.velocityX = -frog.speed;
+                frog.direction = -1;
+            } else if (input.right) {
+                frog.velocityX = frog.speed;
+                frog.direction = 1;
+            } else {
+                frog.velocityX *= 0.88;
+            }
+
+            frog.velocityY += frog.gravity;
+            frog.x += frog.velocityX;
+            frog.worldY += frog.velocityY;
+
+            // Телепортация по краям
+            if (frog.x < -20) frog.x = canvas.width + 20;
+            if (frog.x > canvas.width + 20) frog.x = -20;
+
+            // === УМНАЯ КАМЕРА ===
+            const frogScreenY = frog.worldY - cameraY;
+            
+            // Целевая позиция камеры — лягушка в центре экрана
+            const targetCameraY = frog.worldY - canvas.height * 0.4;
+            
+            // Камера следует за лягушкой ВВЕРХ (быстро)
+            if (targetCameraY < cameraY) {
+                cameraY += (targetCameraY - cameraY) * 0.1;
+            }
+            
+            // Камера следует за лягушкой ВНИЗ (плавно), если лягушка ниже 60% экрана
+            if (frogScreenY > canvas.height * 0.6) {
+                cameraY += (targetCameraY - cameraY) * 0.08;
+            }
+            
+            // Запоминаем максимальную высоту камеры
+            if (cameraY < maxCameraY) {
+                maxCameraY = cameraY;
+            }
+
+            // Обновляем платформы
+            platforms.forEach(p => {
+                if (p.type === platformTypes.MOVING && !p.broken) {
+                    p.x += p.moveDirection * p.moveSpeed;
+                    if (p.x <= 0 || p.x >= canvas.width - p.width) {
+                        p.moveDirection *= -1;
+                    }
+                }
+
+                if (p.broken) {
+                    p.breakTimer += 0.04;
+                    p.worldY += 2;
+                }
+
+                if (p.springBounce > 0) p.springBounce -= 0.8;
+
+                const screenY = p.worldY - cameraY;
+                const frogScreenY = frog.worldY - cameraY;
+
+                // Коллизия с платформой
+                if (!p.broken && 
+                    frog.velocityY > 0 &&
+                    frogScreenY + 20 > screenY &&
+                    frogScreenY + 20 < screenY + p.height + 15 &&
+                    frog.x + 15 > p.x &&
+                    frog.x - 15 < p.x + p.width) {
+                    
+                    // Начисляем очко
+                    if (gameMode === GameMode.PLAYING && !p.scored) {
+                        p.scored = true;
+                        score++;
+                        document.getElementById('score').textContent = score;
+                        showScorePopup(frog.x, frog.worldY - 30);
+                    }
+                    
+                    // Разные типы платформ
+                    if (p.type === platformTypes.BREAKING) {
+                        p.broken = true;
+                        createParticles(frog.x, frogScreenY + 20, colors.platformBreaking, 6);
+                        frog.velocityY = frog.jumpForce;
+                    } else if (p.type === platformTypes.CLOUD) {
+                        p.broken = true;
+                        frog.velocityY = frog.jumpForce * 0.85;
+                        createParticles(frog.x, frogScreenY + 20, '#fff', 8);
+                    } else if (p.type === platformTypes.SPRING) {
+                        frog.velocityY = frog.jumpForce * 1.9;
+                        p.springBounce = 8;
+                        createParticles(frog.x, frogScreenY + 20, colors.platformSpring, 5);
+                    } else {
+                        frog.velocityY = frog.jumpForce;
+                        createParticles(frog.x, frogScreenY + 20, colors.frogLight, 2);
+                    }
+                }
+            });
+
+            // Враги
+            if (gameMode === GameMode.PLAYING) {
+                enemies.forEach((e, i) => {
+                    e.x += e.moveDirection * e.moveSpeed;
+                    if (e.x <= 0 || e.x >= canvas.width - e.width) {
+                        e.moveDirection *= -1;
+                    }
+
+                    const screenY = e.worldY - cameraY;
+                    const frogScreenY = frog.worldY - cameraY;
+
+                    if (frog.x + 15 > e.x &&
+                        frog.x - 15 < e.x + e.width &&
+                        frogScreenY + 20 > screenY &&
+                        frogScreenY - 20 < screenY + e.height) {
+                        
+                        if (frog.velocityY > 0 && frogScreenY < screenY + 10) {
+                            frog.velocityY = frog.jumpForce;
+                            enemies.splice(i, 1);
+                            createParticles(e.x + e.width/2, screenY + e.height/2, colors.enemy, 8);
+                            score += 3;
+                            document.getElementById('score').textContent = score;
+                        } else {
+                            gameOver();
+                            return;
+                        }
+                    }
+                });
+            }
+
+            // Бонусы
+            powerUps.forEach((pu, i) => {
+                const screenY = pu.worldY - cameraY;
+                const frogScreenY = frog.worldY - cameraY;
+                
+                if (frog.x + 15 > pu.x &&
+                    frog.x - 15 < pu.x + pu.width &&
+                    frogScreenY + 20 > screenY &&
+                    frogScreenY - 20 < screenY + pu.height) {
+                    
+                    frog.velocityY = frog.jumpForce * 2.5;
+                    powerUps.splice(i, 1);
+                    createParticles(frog.x, frogScreenY, colors.powerup, 10);
+                    if (gameMode === GameMode.PLAYING) {
+                        score += 2;
+                        document.getElementById('score').textContent = score;
+                    }
+                }
+            });
+
+            // Частицы
+            particles = particles.filter(p => {
+                p.x += p.vx;
+                p.worldY += p.vy;
+                p.vy += 0.15;
+                p.life -= 0.025;
+                return p.life > 0;
+            });
+
+            // Генерация новых платформ сверху
+            const highestPlatform = Math.min(...platforms.map(p => p.worldY));
+            while (highestPlatform > cameraY - 100) {
+                const newY = Math.min(...platforms.map(p => p.worldY)) - (40 + Math.random() * 30);
+                createPlatform(
+                    Math.random() * (canvas.width - 70),
+                    newY,
+                    getRandomPlatformType()
+                );
+                createPowerUp(Math.random() * (canvas.width - 24), newY);
+                createEnemy(newY - 40);
+                break;
+            }
+
+            // Удаляем объекты далеко внизу за экраном
+            const deleteThreshold = cameraY + canvas.height + 300;
+            platforms = platforms.filter(p => p.worldY < deleteThreshold && (!p.broken || p.breakTimer < 1));
+            enemies = enemies.filter(e => e.worldY < deleteThreshold);
+            powerUps = powerUps.filter(pu => pu.worldY < deleteThreshold);
+
+            // === ПРОИГРЫШ ===
+            // Лягушка проигрывает, если упала ниже экрана + большой запас
+            const frogBelowScreen = frog.worldY - cameraY > canvas.height + 150;
+            
+            if (frogBelowScreen) {
+                if (gameMode === GameMode.PLAYING) {
+                    gameOver();
+                } else {
+                    resetGame();
+                }
+            }
+        }
+
+        function draw() {
+            drawBackground();
+            platforms.forEach(drawPlatform);
+            powerUps.forEach(drawPowerUp);
+            enemies.forEach(drawEnemy);
+            drawParticles();
+            drawFrog();
+            drawScorePopups();
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // === GAME CONTROLS ===
+
+        function startGame() {
+            gameMode = GameMode.PLAYING;
+            resetGame();
+            
+            document.getElementById('score').textContent = '0';
+            document.getElementById('frogNameLabel').textContent = frogName;
+            document.getElementById('frogNameDisplay').classList.remove('hidden');
+            document.getElementById('gameUI').classList.remove('hidden');
+            document.getElementById('mobileControls').classList.remove('hidden');
+            showScreen(null);
+        }
+
+        function gameOver() {
+            gameMode = GameMode.PAUSED;
+            document.getElementById('mobileControls').classList.add('hidden');
+            document.getElementById('gameUI').classList.add('hidden');
+            document.getElementById('frogNameDisplay').classList.add('hidden');
+            
+            const isNewRecord = score > highScore;
+            if (isNewRecord) {
+                highScore = score;
+                localStorage.setItem('froggyHighScore', highScore);
+                document.getElementById('highScore').textContent = highScore;
+                document.getElementById('startHighScore').textContent = highScore;
+                document.getElementById('newRecord').classList.remove('hidden');
+            } else {
+                document.getElementById('newRecord').classList.add('hidden');
+            }
+            
+            document.getElementById('gameOverName').textContent = frogName;
+            document.getElementById('finalScore').textContent = score;
+            showScreen('gameOverScreen');
+        }
+
+        function goToMenu() {
+            document.getElementById('displayName').textContent = '🐸 ' + frogName;
+            document.getElementById('startHighScore').textContent = highScore;
+            showScreen('startScreen');
+            startDemo();
+        }
+
+        // Input
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') keys.left = true;
+            if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') keys.right = true;
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') keys.left = false;
+            if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') keys.right = false;
+        });
+
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        
+        leftBtn.addEventListener('touchstart', (e) => { e.preventDefault(); keys.left = true; });
+        leftBtn.addEventListener('touchend', () => keys.left = false);
+        rightBtn.addEventListener('touchstart', (e) => { e.preventDefault(); keys.right = true; });
+        rightBtn.addEventListener('touchend', () => keys.right = false);
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (gameMode !== GameMode.PLAYING) return;
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            const x = e.touches[0].clientX - rect.left;
+            keys.left = x < canvas.width / 3;
+            keys.right = x > canvas.width * 2 / 3;
+        });
+
+        canvas.addEventListener('touchend', () => {
+            keys.left = false;
+            keys.right = false;
+        });
+
+        document.getElementById('startBtn').addEventListener('click', startGame);
+        document.getElementById('restartBtn').addEventListener('click', startGame);
+        document.getElementById('menuBtn').addEventListener('click', goToMenu);
+
+        initScreens();
+        gameLoop();
+    </script>
+</body>
+</html>
